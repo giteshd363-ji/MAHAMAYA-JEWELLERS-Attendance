@@ -1,0 +1,49 @@
+name: Build MAHAMAYA JEWELLERS APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Extract Android project
+        run: |
+          unzip -q MAHAMAYA_JEWELLERS_Attendance_Android_Project.zip -d project
+          cd project/MAHAMAYA_JEWELLERS_Attendance
+          echo "PROJECT_DIR=$PWD" >> $GITHUB_ENV
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Prepare project
+        run: |
+          cd "$PROJECT_DIR"
+          sed -i '/id("com.google.gms.google-services")/d' app/build.gradle.kts
+          sed -i '/id("com.google.gms.google-services")/d' build.gradle.kts
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT_DIR"
+          gradle assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAHAMAYA-JEWELLERS-Attendance-APK
+          path: "**/build/outputs/apk/**/*.apk"
