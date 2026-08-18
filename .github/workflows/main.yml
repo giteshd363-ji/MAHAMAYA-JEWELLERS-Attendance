@@ -19,16 +19,10 @@ jobs:
           mkdir -p project
           unzip -q MAHAMAYA_JEWELLERS_Attendance_Android_Project.zip -d project
           SETTINGS_FILE=$(find project -name "settings.gradle.kts" -print -quit)
-          if [ -z "$SETTINGS_FILE" ]; then
-            echo "Android project not found"
-            find project -maxdepth 4 -type f
-            exit 1
-          fi
           PROJECT_DIR=$(dirname "$SETTINGS_FILE")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Project found at: $PROJECT_DIR"
 
-      - name: Setup Java
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -39,11 +33,28 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Prepare project
+      - name: Fix JVM targets
         run: |
           cd "$PROJECT_DIR"
-          sed -i '/id("com.google.gms.google-services")/d' app/build.gradle.kts || true
-          sed -i '/id("com.google.gms.google-services")/d' build.gradle.kts || true
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/build.gradle.kts")
+          s = p.read_text()
+          s += '''
+          
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          }
+          
+          kotlin {
+              jvmToolchain(17)
+          }
+          '''
+          p.write_text(s)
+          PY
 
       - name: Build APK
         run: |
